@@ -1,0 +1,36 @@
+name: Extract site
+on:
+  push:
+    paths:
+      - dist.zip
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract dist.zip to repository root
+        run: |
+          set -e
+          test -f dist.zip
+          mkdir -p /tmp/site
+          unzip -q dist.zip -d /tmp/site
+          if [ ! -f /tmp/site/index.html ] && [ -f /tmp/site/dist/index.html ]; then
+            mkdir -p /tmp/site-root
+            cp -a /tmp/site/dist/. /tmp/site-root/
+            rm -rf /tmp/site
+            mv /tmp/site-root /tmp/site
+          fi
+          test -f /tmp/site/index.html
+          find . -mindepth 1 -maxdepth 1 ! -name .git ! -name .github ! -name .nojekyll ! -name dist.zip -exec rm -rf {} +
+          cp -a /tmp/site/. .
+          rm -f dist.zip
+          touch .nojekyll
+          rm -rf .github
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Update Elyas Barbershop site"
+          git push
