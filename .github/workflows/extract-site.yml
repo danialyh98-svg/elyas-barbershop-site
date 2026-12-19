@@ -1,0 +1,38 @@
+name: Extract site archive
+
+on: workflow_dispatch
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract built site and commit
+        run: |
+          python3 - <<'PY'
+          import zipfile
+          z = zipfile.ZipFile('dist.zip')
+          names = z.namelist()
+          print('entries', len(names))
+          for name in names:
+              print(name)
+              if name.endswith('/'):
+                  continue
+              if name.startswith('.github/workflows/'):
+                  print('SKIP workflow file', name)
+                  continue
+              z.extract(name, '.')
+          PY
+          rm dist.zip
+          touch .nojekyll
+          if [ ! -f 404.html ] && [ -f index.html ]; then cp index.html 404.html; fi
+          ls -la
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git status --short
+          git commit -m "Publish built Elyas Barbershop site"
+          git push
