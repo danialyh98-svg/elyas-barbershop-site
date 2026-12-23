@@ -2,9 +2,7 @@ name: Extract site
 on:
   push:
     paths:
-      - dist.zip
-      - elyas-dist.zip
-      - elyas-dist-update.zip
+      - '*.zip'
   workflow_dispatch:
 permissions:
   contents: write
@@ -16,10 +14,7 @@ jobs:
       - name: Unzip site
         run: |
           set -e
-          ZIP=""
-          for f in elyas-dist-update.zip elyas-dist.zip dist.zip; do
-            if [ -f "$f" ]; then ZIP="$f"; break; fi
-          done
+          ZIP=$(ls -t *.zip | head -n 1)
           test -n "$ZIP"
           rm -rf /tmp/site
           mkdir -p /tmp/site
